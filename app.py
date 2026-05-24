@@ -1,4 +1,3 @@
-# app.py
 import streamlit as st
 import joblib
 import re
@@ -10,6 +9,14 @@ from nltk.corpus import stopwords
 from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
 
 # =========================
+# DOWNLOAD NLTK DATA (UNTUK CLOUD)
+# =========================
+try:
+    nltk.data.find('corpora/stopwords')
+except LookupError:
+    nltk.download('stopwords')
+
+# =========================
 # PAGE CONFIG
 # =========================
 st.set_page_config(
@@ -17,7 +24,6 @@ st.set_page_config(
     page_icon="🧠",
     layout="wide"
 )
-
 # =========================
 # CUSTOM CSS
 # =========================
