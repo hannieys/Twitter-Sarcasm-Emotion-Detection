@@ -8,25 +8,21 @@ import matplotlib.pyplot as plt
 from nltk.corpus import stopwords
 from Sastrawi.Stemmer.StemmerFactory import StemmerFactory
 
-# =========================
-# DOWNLOAD NLTK DATA (UNTUK CLOUD)
-# =========================
+# DOWNLOAD NLTK DATA 
 try:
     nltk.data.find('corpora/stopwords')
 except LookupError:
     nltk.download('stopwords')
 
-# =========================
 # PAGE CONFIG
-# =========================
+
 st.set_page_config(
     page_title="Klasifikasi Emosi & Sarkasme Tweet",
     page_icon="🧠",
     layout="wide"
 )
-# =========================
+
 # CUSTOM CSS
-# =========================
 st.markdown("""
 <style>
 .main {
@@ -73,9 +69,8 @@ h1, h2, h3 {
 </style>
 """, unsafe_allow_html=True)
 
-# =========================
+
 # LOAD MODEL & VECTORIZER (Dua Model Sekaligus)
-# =========================
 @st.cache_resource
 def load_models():
     # Layer 1: Sarkasme (Nama sudah disamakan dengan hasil train_sarcasm.py)
@@ -94,9 +89,8 @@ except FileNotFoundError:
     st.error("❌ File model (.pkl) belum lengkap! Pastikan kamu sudah menjalankan 'train_model.py' DAN 'train_sarcasm.py' terlebih dahulu.")
     st.stop()
 
-# =========================
+
 # LOAD KAMUS SINGKATAN
-# =========================
 @st.cache_data
 def load_kamus():
     kamus_df = pd.read_csv('kamus_singkatan.csv', header=None)
@@ -112,9 +106,7 @@ stop_words = set(stopwords.words('indonesian'))
 factory = StemmerFactory()
 stemmer = factory.create_stemmer()
 
-# =========================
 # PREPROCESSING FUNCTION
-# =========================
 def clean_text(text):
     text = str(text).lower()
     text = re.sub(r"http\S+", "", text)
@@ -129,9 +121,8 @@ def clean_text(text):
 
     return " ".join(stemmed_words)
 
-# =========================
+
 # EMOTION LABEL MAP
-# =========================
 emotion_map = {
     "sadness": "Sadness 😢",
     "joy": "Joy 😄",
@@ -141,16 +132,15 @@ emotion_map = {
     "surprise": "Surprise 😲"
 }
 
-# =========================
+
 # UI HEADER
-# =========================
+
 st.markdown("<h1 style='text-align: center;'>🧠 Klasifikasi Emosi & Sarkasme Twitter</h1>", unsafe_allow_html=True)
 st.markdown("<p style='text-align: center; color: #94a3b8;'>Analisis teks Multi-Layer untuk mendeteksi Sarkasme dan Emosi Standard</p>", unsafe_allow_html=True)
 st.markdown("---")
 
-# =========================
+
 # INPUT USER
-# =========================
 user_input = st.text_area(
     "Masukkan Teks Tweet:",
     placeholder="Contoh: Bagus banget pelayanannya, pesan jam 7 pagi datang jam 10 malam..."
@@ -163,15 +153,9 @@ if st.button("Analisis Teks"):
         # 1. Preprocessing
         cleaned = clean_text(user_input)
 
-        # ==========================================
         # LAYER 1: CEK SARKASME
-        # ==========================================
-# ==========================================
-        # LAYER 1: CEK SARKASME
-        # ==========================================
         vec_sarcasm = vectorizer_sarcasm.transform([cleaned])
         
-        # Alih-alih pakai .predict(), kita murni pakai probabilitasnya
         prob_sarcasm = model_sarcasm.predict_proba(vec_sarcasm)[0]
 
         # prob_sarcasm[1] adalah persentase keyakinan model bahwa teks itu Sarkas
@@ -179,9 +163,7 @@ if st.button("Analisis Teks"):
         confidence_sarcasm = prob_sarcasm[1] * 100 
 
         # KITA UBAH THRESHOLDNYA JADI LEBIH SENSITIF (Misal: 35%)
-        # Normalnya sistem pakai 50%
         if confidence_sarcasm >= 35.0:
-            # Jika Sarkas, Alur Selesai di sini
             result = "Sarcasm 🎭"
             
             st.markdown(
@@ -197,14 +179,12 @@ if st.button("Analisis Teks"):
             st.info("💡 Karena teks terdeteksi sebagai Sarkasme, alur dihentikan untuk menghindari kesalahan deteksi emosi harfiah.")
             
         else:
-            # ==========================================
             # LAYER 2: KLASIFIKASI EMOSI STANDARD (Jika tidak sarkas)
-            # ==========================================
             vec_emotion = vectorizer_emotion.transform([cleaned])
             prediction_emotion = model_emotion.predict(vec_emotion)[0]
             probabilities_emotion = model_emotion.predict_proba(vec_emotion)[0]
 
-            # Dapatkan label emosi dengan aman
+            #label emosi 
             pred_key = str(prediction_emotion).lower()
             result_emotion = emotion_map.get(pred_key, str(prediction_emotion).capitalize())
             confidence_emotion = max(probabilities_emotion) * 100
@@ -220,7 +200,7 @@ if st.button("Analisis Teks"):
                 unsafe_allow_html=True
             )
 
-            # Tampilkan Chart Probabilitas Emosi jika masuk ke Layer 2
+            # Tampilkan Chart 
             st.markdown("## 📊 Probabilitas Prediksi Emosi")
             model_classes = model_emotion.classes_
             chart_labels = [emotion_map.get(str(cls).lower(), str(cls).capitalize()) for cls in model_classes]
@@ -234,9 +214,8 @@ if st.button("Analisis Teks"):
             ax.bar(prob_df['Emotion'], prob_df['Probability'], color='#3b82f6')
             st.pyplot(fig)
 
-        # =========================
+
         # PREPROCESSING VIEW
-        # =========================
         with st.expander("🧹 Lihat Hasil Preprocessing"):
             st.write(f"**Teks Asli:** {user_input}")
             st.write(f"**Hasil Bersih:** {cleaned}")
